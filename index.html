@@ -29,99 +29,131 @@
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
-      padding: 16px;
+      padding: 14px;
       user-select: none;
     }
-    .container { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 14px; }
+    .container { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
 
     /* 頂部狀態列 */
     .header {
       display: flex; justify-content: space-between; align-items: center;
-      background: var(--card); padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border);
+      background: var(--card); padding: 10px 12px; border-radius: 14px; border: 1px solid var(--border);
     }
     .gps-info { font-size: 12px; color: var(--muted); line-height: 1.4; }
     .gps-info strong { color: var(--text); font-size: 14px; display: block; }
     .btn {
       background: #2b313a; color: var(--text); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+      padding: 8px 11px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
     .btn-primary { background: var(--sun); color: #121417; border: none; }
     .btn-active { background: var(--sun); color: #121417; border-color: var(--sun); }
+    .btn-track { background: #1f3a52; color: #7cc4fa; border-color: #2f587a; }
+    .btn-track.active { background: var(--ok); color: #121417; border-color: var(--ok); }
 
     /* 導引提示條 */
     .guide-banner {
-      text-align: center; padding: 12px; border-radius: 14px;
+      text-align: center; padding: 11px 10px; border-radius: 14px;
       background: var(--card); border: 2px solid var(--border);
-      font-size: 18px; font-weight: 700; transition: all 0.2s;
+      font-size: 16px; font-weight: 700; transition: all 0.15s;
+      line-height: 1.35;
     }
     .guide-banner.locked {
-      background: rgba(46, 204, 113, 0.15);
+      background: rgba(46, 204, 113, 0.18);
       border-color: var(--ok);
       color: var(--ok);
     }
-
-    /* 羅盤區 */
-    .compass-wrap {
-      position: relative; width: 280px; height: 280px; margin: 4px auto;
-      display: flex; align-items: center; justify-content: center;
+    .track-sub {
+      font-size: 12px; color: var(--muted); font-weight: 500; margin-top: 3px;
     }
-    /* 手機頂端固定準星 */
+
+    /* 羅盤 + 仰角儀橫向排列 */
+    .radar-area {
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+      margin: 2px 0;
+    }
+    .compass-wrap {
+      position: relative; width: 244px; height: 244px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
     .phone-pointer {
-      position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+      position: absolute; top: -8px; left: 50%; transform: translateX(-50%);
       width: 0; height: 0;
-      border-left: 10px solid transparent;
-      border-right: 10px solid transparent;
-      border-bottom: 16px solid var(--ok);
+      border-left: 9px solid transparent;
+      border-right: 9px solid transparent;
+      border-bottom: 14px solid var(--ok);
       z-index: 10;
     }
     .dial {
-      position: relative; width: 260px; height: 260px; border-radius: 50%;
+      position: relative; width: 230px; height: 230px; border-radius: 50%;
       background: radial-gradient(circle, #1e232a 0%, #14171c 70%);
       border: 3px solid var(--border);
-      transition: transform 0.1s linear;
+      transition: transform 0.08s linear;
     }
     .cardinal {
-      position: absolute; font-size: 14px; font-weight: 700; color: var(--muted);
+      position: absolute; font-size: 13px; font-weight: 700; color: var(--muted);
     }
-    .cardinal.n { top: 8px; left: 50%; transform: translateX(-50%); color: #ff595e; }
-    .cardinal.s { bottom: 8px; left: 50%; transform: translateX(-50%); }
-    .cardinal.e { right: 10px; top: 50%; transform: translateY(-50%); }
-    .cardinal.w { left: 10px; top: 50%; transform: translateY(-50%); }
+    .cardinal.n { top: 6px; left: 50%; transform: translateX(-50%); color: #ff595e; }
+    .cardinal.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
+    .cardinal.e { right: 8px; top: 50%; transform: translateY(-50%); }
+    .cardinal.w { left: 8px; top: 50%; transform: translateY(-50%); }
 
-    /* 太陽與陰影標記（繞圓心旋轉） */
     .marker-arm {
       position: absolute; top: 0; left: 50%; width: 2px; height: 100%;
       margin-left: -1px; pointer-events: none;
     }
     .sun-dot {
-      position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
-      width: 32px; height: 32px; border-radius: 50%;
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      width: 30px; height: 30px; border-radius: 50%;
       background: var(--sun); color: #121417;
       display: flex; align-items: center; justify-content: center;
-      font-size: 18px; box-shadow: 0 0 16px rgba(255, 183, 3, 0.8);
+      font-size: 16px; box-shadow: 0 0 14px rgba(255, 183, 3, 0.8);
     }
     .shadow-dot {
-      position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
       padding: 2px 6px; border-radius: 6px;
       background: rgba(78, 168, 222, 0.25); border: 1px solid var(--shadow);
-      color: var(--shadow); font-size: 11px; font-weight: 700; white-space: nowrap;
+      color: var(--shadow); font-size: 10px; font-weight: 700; white-space: nowrap;
     }
     .center-hub {
-      position: absolute; width: 90px; height: 90px; border-radius: 50%;
+      position: absolute; width: 82px; height: 82px; border-radius: 50%;
       background: var(--card); border: 2px solid var(--border);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       z-index: 5; text-align: center;
     }
-    .center-hub .deg { font-size: 20px; font-weight: 700; color: var(--text); }
-    .center-hub .lbl { font-size: 11px; color: var(--muted); }
+    .center-hub .deg { font-size: 18px; font-weight: 700; color: var(--text); }
+    .center-hub .lbl { font-size: 10px; color: var(--muted); }
 
-    /* 時間控制卡片 */
+    /* 右側仰角儀 */
+    .elev-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      width: 58px;
+    }
+    .elev-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .elev-bar {
+      position: relative; width: 26px; height: 196px;
+      background: #16191e; border: 2px solid var(--border); border-radius: 13px;
+      overflow: hidden;
+    }
+    .elev-target {
+      position: absolute; left: 0; right: 0; height: 14px;
+      background: rgba(255, 183, 3, 0.35); border-top: 2px solid var(--sun); border-bottom: 2px solid var(--sun);
+      transform: translateY(50%); transition: bottom 0.15s ease;
+    }
+    .elev-phone {
+      position: absolute; left: 2px; right: 2px; height: 6px; border-radius: 3px;
+      background: var(--ok); box-shadow: 0 0 8px var(--ok);
+      transform: translateY(50%); transition: bottom 0.08s linear;
+    }
+    .elev-val { font-size: 13px; font-weight: 700; color: var(--ok); font-variant-numeric: tabular-nums; }
+
+    /* 控制卡片 */
     .card {
-      background: var(--card); padding: 14px; border-radius: 14px; border: 1px solid var(--border);
-      display: flex; flex-direction: column; gap: 12px;
+      background: var(--card); padding: 12px 14px; border-radius: 14px; border: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 10px;
     }
     .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .time-display { font-size: 24px; font-weight: 800; color: var(--sun); font-variant-numeric: tabular-nums; }
+    .time-display { font-size: 22px; font-weight: 800; color: var(--sun); font-variant-numeric: tabular-nums; }
     input[type="range"] {
       width: 100%; accent-color: var(--sun); height: 6px; cursor: pointer;
     }
@@ -129,15 +161,15 @@
     .presets .btn { padding: 6px 2px; font-size: 12px; text-align: center; }
 
     /* 數據資訊格 */
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .stat-box {
-      background: #16191e; padding: 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #16191e; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
     }
     .stat-box .k { font-size: 11px; color: var(--muted); }
-    .stat-box .v { font-size: 16px; font-weight: 700; margin-top: 2px; }
+    .stat-box .v { font-size: 15px; font-weight: 700; margin-top: 2px; }
     .shadow-tip {
-      font-size: 13px; color: var(--shadow); background: rgba(78, 168, 222, 0.1);
-      padding: 10px; border-radius: 10px; line-height: 1.5;
+      font-size: 12.5px; color: var(--shadow); background: rgba(78, 168, 222, 0.1);
+      padding: 9px 10px; border-radius: 10px; line-height: 1.45;
     }
   </style>
 </head>
@@ -155,36 +187,49 @@
       </div>
     </div>
 
-    <!-- 轉向導引 -->
+    <!-- 轉向與仰角導引 -->
     <div class="guide-banner" id="guideBanner">
-      請先點擊右上角「啟動羅盤」
+      <div id="guideMain">請先點擊右上角「啟動羅盤」</div>
+      <div class="track-sub" id="guideSub">平拿手機，將手機頂端抬高指向太陽位置</div>
     </div>
 
-    <!-- 羅盤本體 -->
-    <div class="compass-wrap">
-      <div class="phone-pointer"></div>
-      <div class="dial" id="dial">
-        <div class="cardinal n">北 N</div>
-        <div class="cardinal e">東 E</div>
-        <div class="cardinal s">南 S</div>
-        <div class="cardinal w">西 W</div>
-        <div class="marker-arm" id="sunArm">
-          <div class="sun-dot" id="sunDot">☀️</div>
-          <div class="shadow-dot">⛺ 陰影側</div>
+    <!-- 羅盤 + 仰角儀 -->
+    <div class="radar-area">
+      <div class="compass-wrap">
+        <div class="phone-pointer"></div>
+        <div class="dial" id="dial">
+          <div class="cardinal n">北 N</div>
+          <div class="cardinal e">東 E</div>
+          <div class="cardinal s">南 S</div>
+          <div class="cardinal w">西 W</div>
+          <div class="marker-arm" id="sunArm">
+            <div class="sun-dot" id="sunDot">☀️</div>
+            <div class="shadow-dot">⛺ 陰影側</div>
+          </div>
+        </div>
+        <div class="center-hub">
+          <div class="deg" id="headingVal">--°</div>
+          <div class="lbl">手機朝向</div>
         </div>
       </div>
-      <div class="center-hub">
-        <div class="deg" id="headingVal">--°</div>
-        <div class="lbl">手機朝向</div>
+
+      <div class="elev-wrap">
+        <div class="elev-label">仰角</div>
+        <div class="elev-bar">
+          <div class="elev-target" id="elevTarget" style="bottom: 20%;"></div>
+          <div class="elev-phone" id="elevPhone" style="bottom: 0%;"></div>
+        </div>
+        <div class="elev-val" id="elevVal">--°</div>
       </div>
     </div>
 
-    <!-- 日期與時間拉桿 -->
+    <!-- 軌跡模式與時間拉桿 -->
     <div class="card">
       <div class="row">
         <div style="display:flex; gap:6px;">
           <button class="btn" id="btnToday">今天</button>
           <button class="btn btn-active" id="btnTomorrow">明天</button>
+          <button class="btn btn-track" id="btnTrack">🎯 軌跡追蹤</button>
         </div>
         <div class="time-display" id="timeDisplay">08:00</div>
       </div>
@@ -219,22 +264,47 @@
   </div>
 
   <script>
-    // 狀態變數（預設台中梧棲座標，定位成功會自動覆蓋）
     let lat = 24.25;
     let lng = 120.53;
-    let dayOffset = 1; // 預設看「明天」早上
+    let dayOffset = 1; // 預設看明天
     let selectedMinutes = 480; // 08:00
     let phoneHeading = null;
+    let phonePitch = null; // 手機頂端仰角 (0° 平放 ~ 90° 朝正上方)
     let sunAzimuth = 90;
     let sunAltitude = 20;
 
+    // 軌跡追蹤狀態
+    let trackMode = false;
+    let trackPoints = [];
+    let trackIndex = 0;
+    let lockStartTime = null;
+    let isAdvancing = false;
+    const HOLD_MS = 550; // 對準保持 0.55 秒自動跳下一個
+
     const $ = id => document.getElementById(id);
 
-    // 純離線太陽位置演算法（精準度約 ±0.1°）
+    // 簡易離線提示音（對準成功時響一聲）
+    let audioCtx = null;
+    function playBeep(freq = 880, duration = 0.12) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
     function calcSunPosition(date, latitude, longitude) {
       const rad = Math.PI / 180;
       const deg = 180 / Math.PI;
-
       const jd = date.getTime() / 86400000 + 2440587.5;
       const n = jd - 2451545.0;
 
@@ -269,6 +339,17 @@
       return dirs[Math.round(deg / 45) % 8];
     }
 
+    function buildTrackPoints() {
+      const pts = [];
+      const now = new Date();
+      for (let m = 360; m <= 1080; m += 60) { // 06:00 ~ 18:00 每小時一點
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, Math.floor(m / 60), 0, 0, 0);
+        const pos = calcSunPosition(d, lat, lng);
+        if (pos.altitude > 2) pts.push(m);
+      }
+      return pts;
+    }
+
     function updateSun() {
       const now = new Date();
       const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset);
@@ -277,14 +358,19 @@
       target.setHours(hrs, mins, 0, 0);
 
       $('timeDisplay').textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+      $('timeSlider').value = selectedMinutes;
 
       const pos = calcSunPosition(target, lat, lng);
       sunAzimuth = pos.azimuth;
       sunAltitude = pos.altitude;
 
-      // 更新太陽與陰影臂角度
       $('sunArm').style.transform = `rotate(${sunAzimuth}deg)`;
       $('sunDot').style.opacity = sunAltitude > 0 ? '1' : '0.35';
+
+      // 更新仰角儀目標黃線 (0°~90°)
+      const clampedSunAlt = Math.max(0, Math.min(90, sunAltitude));
+      $('elevTarget').style.bottom = `${(clampedSunAlt / 90) * 100}%`;
+      $('elevTarget').style.opacity = sunAltitude > 0 ? '1' : '0.2';
 
       $('sunAzVal').textContent = `${Math.round(sunAzimuth)}° (${dirText(sunAzimuth)})`;
       $('sunAltVal').textContent = `${sunAltitude.toFixed(1)}°`;
@@ -293,9 +379,9 @@
       if (sunAltitude <= 0) {
         $('shadowTip').textContent = '🌙 此時太陽在地平線以下（天黑無日照）。';
       } else if (sunAltitude < 25) {
-        $('shadowTip').textContent = `⛺ 陰影往「${dirText(shadowAz)}方 (${Math.round(shadowAz)}°)」延伸。此時太陽仰角低，陽光會斜射進天幕下，天幕側邊需拉低或帳篷往陰影側退。`;
+        $('shadowTip').textContent = `⛺ 陰影往「${dirText(shadowAz)}方 (${Math.round(shadowAz)}°)」延伸。仰角低陽光會斜射，天幕側邊需拉低或帳篷往陰影側退。`;
       } else if (sunAltitude < 55) {
-        $('shadowTip').textContent = `⛺ 陰影往「${dirText(shadowAz)}方 (${Math.round(shadowAz)}°)」延伸。仰角適中，將帳篷搭在天幕的${dirText(shadowAz)}側遮陽效果最好。`;
+        $('shadowTip').textContent = `⛺ 陰影往「${dirText(shadowAz)}方 (${Math.round(shadowAz)}°)」延伸。將帳篷搭在天幕的${dirText(shadowAz)}側遮陽效果最好。`;
       } else {
         $('shadowTip').textContent = `⛺ 太陽接近正上方，陰影集中在天幕正下方微偏「${dirText(shadowAz)}方 (${Math.round(shadowAz)}°)」。`;
       }
@@ -305,50 +391,104 @@
 
     function updateGuidance() {
       const banner = $('guideBanner');
+      const main = $('guideMain');
+      const sub = $('guideSub');
+
       if (phoneHeading === null) return;
 
-      // 羅盤轉盤隨手機方向反向旋轉
       $('dial').style.transform = `rotate(${-phoneHeading}deg)`;
       $('headingVal').textContent = `${Math.round(phoneHeading)}°`;
 
+      if (phonePitch !== null) {
+        const clampedPitch = Math.max(0, Math.min(90, phonePitch));
+        $('elevPhone').style.bottom = `${(clampedPitch / 90) * 100}%`;
+        $('elevVal').textContent = `${Math.round(phonePitch)}°`;
+      }
+
+      if (isAdvancing) return;
+
       if (sunAltitude <= 0) {
         banner.className = 'guide-banner';
-        banner.textContent = '🌙 此時段太陽尚未升起或已下山';
+        main.textContent = '🌙 此時段太陽尚未升起或已下山';
+        sub.textContent = '請滑動時間軸查看白天時段';
         return;
       }
 
-      // 計算需要往左還是往右轉
-      let diff = (sunAzimuth - phoneHeading + 540) % 360 - 180;
-      if (Math.abs(diff) <= 5) {
+      const azDiff = (sunAzimuth - phoneHeading + 540) % 360 - 180;
+      const altDiff = phonePitch !== null ? (sunAltitude - phonePitch) : 0;
+
+      const azOk = Math.abs(azDiff) <= 8;
+      const altOk = phonePitch === null || Math.abs(altDiff) <= 8;
+
+      if (azOk && altOk) {
         banner.className = 'guide-banner locked';
-        banner.textContent = '✅ 正對太陽方向！';
-      } else if (diff > 0) {
-        banner.className = 'guide-banner';
-        banner.textContent = `👉 向右轉 ${Math.round(diff)}° 面向太陽`;
+        if (trackMode) {
+          if (!lockStartTime) lockStartTime = Date.now();
+          const elapsed = Date.now() - lockStartTime;
+          main.textContent = `✅ 對準 ${$('timeDisplay').textContent} 太陽！`;
+          sub.textContent = `進度 ${trackIndex + 1} / ${trackPoints.length}（保持不動自動跳下一個）`;
+
+          if (elapsed >= HOLD_MS) {
+            isAdvancing = true;
+            lockStartTime = null;
+            playBeep(980, 0.14);
+            if (navigator.vibrate) navigator.vibrate(60);
+
+            if (trackIndex + 1 < trackPoints.length) {
+              trackIndex++;
+              main.textContent = `✨ 切換下一個時段...`;
+              setTimeout(() => {
+                selectedMinutes = trackPoints[trackIndex];
+                isAdvancing = false;
+                updateSun();
+              }, 450);
+            } else {
+              // 全部掃描完成
+              playBeep(1320, 0.25);
+              main.textContent = '🎉 全天太陽軌跡掃描完成！';
+              sub.textContent = '點擊「🎯 軌跡追蹤」可重新掃描';
+              trackMode = false;
+              $('btnTrack').classList.remove('active');
+              $('btnTrack').textContent = '🎯 軌跡追蹤';
+              setTimeout(() => { isAdvancing = false; }, 1200);
+            }
+          }
+        } else {
+          main.textContent = '✅ 方位與仰角皆正對太陽！';
+          sub.textContent = '手機頂端所指即為該時段太陽位置';
+        }
       } else {
+        lockStartTime = null;
         banner.className = 'guide-banner';
-        banner.textContent = `👈 向左轉 ${Math.round(-diff)}° 面向太陽`;
+        const azMsg = azOk ? '方位✓' : (azDiff > 0 ? `👉 右轉 ${Math.round(azDiff)}°` : `👈 左轉 ${Math.round(-azDiff)}°`);
+        const altMsg = altOk ? '仰角✓' : (altDiff > 0 ? `⬆️ 抬高 ${Math.round(altDiff)}°` : `⬇️ 壓低 ${Math.round(-altDiff)}°`);
+        main.textContent = `${azMsg} ｜ ${altMsg}`;
+        sub.textContent = trackMode
+          ? `軌跡追蹤中：${$('timeDisplay').textContent}（${trackIndex + 1} / ${trackPoints.length}）`
+          : '將手機頂端對準方向並調整仰角';
       }
     }
 
-    // 處理手機羅盤感測器
     function handleOrientation(e) {
       let heading = null;
       if (typeof e.webkitCompassHeading === 'number') {
-        // iOS Safari 專用（正北 = 0°）
         heading = e.webkitCompassHeading;
       } else if (e.alpha !== null) {
-        // Android 備用
         heading = (360 - e.alpha) % 360;
       }
-      if (heading !== null) {
-        phoneHeading = heading;
-        updateGuidance();
+      if (heading !== null) phoneHeading = heading;
+
+      // beta: 平放=0°, 頂端朝正上方=90°
+      if (typeof e.beta === 'number') {
+        phonePitch = e.beta;
       }
+
+      if (phoneHeading !== null) updateGuidance();
     }
 
-    // 啟動羅盤按鈕（iOS 13+ 必須由使用者點擊觸發）
     $('btnCompass').addEventListener('click', async () => {
+      // 順便解鎖 Web Audio（iOS 需由點擊觸發）
+      playBeep(660, 0.05);
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         try {
           const res = await DeviceOrientationEvent.requestPermission();
@@ -357,7 +497,7 @@
             $('btnCompass').textContent = '羅盤運作中';
             $('btnCompass').classList.remove('btn-primary');
           } else {
-            alert('需要允許「動作與方向」權限才能使用羅盤喔！');
+            alert('需要允許「動作與方向」權限才能使用羅盤與仰角喔！');
           }
         } catch (err) {
           alert('請確認網址是 HTTPS（例如 GitHub Pages）才能啟用羅盤。');
@@ -370,7 +510,31 @@
       }
     });
 
-    // GPS 定位
+    // 軌跡追蹤開關
+    $('btnTrack').addEventListener('click', () => {
+      if (phoneHeading === null) {
+        alert('請先點擊右上角「啟動羅盤」再開始軌跡追蹤喔！');
+        return;
+      }
+      trackMode = !trackMode;
+      lockStartTime = null;
+      isAdvancing = false;
+      if (trackMode) {
+        trackPoints = buildTrackPoints();
+        trackIndex = 0;
+        if (trackPoints.length > 0) {
+          selectedMinutes = trackPoints[0];
+          $('btnTrack').classList.add('active');
+          $('btnTrack').textContent = '⏹ 停止追蹤';
+          updateSun();
+        }
+      } else {
+        $('btnTrack').classList.remove('active');
+        $('btnTrack').textContent = '🎯 軌跡追蹤';
+        updateGuidance();
+      }
+    });
+
     function getGPS() {
       if (!navigator.geolocation) return alert('此瀏覽器不支援 GPS 定位');
       $('locTitle').textContent = '定位中...';
@@ -392,41 +556,44 @@
 
     $('btnGps').addEventListener('click', getGPS);
 
-    // 日期切換
     $('btnToday').addEventListener('click', () => {
       dayOffset = 0;
       $('btnToday').classList.add('btn-active');
       $('btnTomorrow').classList.remove('btn-active');
+      if (trackMode) { trackPoints = buildTrackPoints(); trackIndex = 0; selectedMinutes = trackPoints[0]; }
       updateSun();
     });
     $('btnTomorrow').addEventListener('click', () => {
       dayOffset = 1;
       $('btnTomorrow').classList.add('btn-active');
       $('btnToday').classList.remove('btn-active');
+      if (trackMode) { trackPoints = buildTrackPoints(); trackIndex = 0; selectedMinutes = trackPoints[0]; }
       updateSun();
     });
 
-    // 時間滑桿與快捷鈕
     $('timeSlider').addEventListener('input', e => {
+      trackMode = false;
+      $('btnTrack').classList.remove('active');
+      $('btnTrack').textContent = '🎯 軌跡追蹤';
       selectedMinutes = parseInt(e.target.value, 10);
       updateSun();
     });
     document.querySelectorAll('.presets .btn').forEach(btn => {
       btn.addEventListener('click', () => {
+        trackMode = false;
+        $('btnTrack').classList.remove('active');
+        $('btnTrack').textContent = '🎯 軌跡追蹤';
         selectedMinutes = parseInt(btn.dataset.min, 10);
-        $('timeSlider').value = selectedMinutes;
         updateSun();
       });
     });
 
-    // 註冊離線 Service Worker
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
-    // 初始化
     updateSun();
     getGPS();
   </script>
