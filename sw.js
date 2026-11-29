@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sun-compass-v3';
+const CACHE_NAME = 'sun-compass-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -23,8 +23,15 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
+// 有網路優先抓最新版，沒網路才讀離線快取
 self.addEventListener('fetch', event => {
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request))
+    fetch(event.request)
+      .then(res => {
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, clone));
+        return res;
+      })
+      .catch(() => caches.match(event.request))
   );
 });
