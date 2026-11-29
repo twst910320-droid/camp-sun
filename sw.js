@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sun-compass-v5';
+const CACHE_NAME = 'sun-compass-v6';
 const ASSETS = [
   './',
   './index.html',
