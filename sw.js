@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sun-compass-v4';
+const CACHE_NAME = 'sun-compass-v5';
 const ASSETS = [
   './',
   './index.html',
@@ -23,7 +23,6 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// 有網路優先抓最新版，沒網路才讀離線快取
 self.addEventListener('fetch', event => {
   event.respondWith(
     fetch(event.request)

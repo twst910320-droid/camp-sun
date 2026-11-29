@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>露營太陽方位偵測器 v4</title>
+  <title>露營太陽方位偵測器 v5</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#121417">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,6 +16,7 @@
       --text: #e8ecef;
       --muted: #8b949e;
       --sun: #ffb703;
+      --morning: #ff8800;
       --shadow: #4ea8de;
       --ok: #2ecc71;
       --border: #2d333b;
@@ -32,7 +33,7 @@
       padding: 14px;
       user-select: none;
     }
-    .container { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 12px; }
+    .container { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 11px; }
 
     /* 頂部狀態列 */
     .header {
@@ -74,7 +75,7 @@
     /* 羅盤 + 仰角儀橫向排列 */
     .radar-area {
       display: flex; align-items: center; justify-content: center; gap: 14px;
-      margin: 2px 0;
+      margin: 2px 0 0;
     }
     .compass-wrap {
       position: relative; width: 244px; height: 244px;
@@ -93,9 +94,15 @@
       position: relative; width: 230px; height: 230px; border-radius: 50%;
       background: radial-gradient(circle, #1e232a 0%, #14171c 70%);
       border: 3px solid var(--border);
+      overflow: hidden;
+    }
+    #dialCanvas {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 1;
     }
     .cardinal {
       position: absolute; font-size: 13px; font-weight: 700; color: var(--muted);
+      z-index: 2;
     }
     .cardinal.n { top: 6px; left: 50%; transform: translateX(-50%); color: #ff595e; }
     .cardinal.s { bottom: 6px; left: 50%; transform: translateX(-50%); }
@@ -104,10 +111,10 @@
 
     .marker-arm {
       position: absolute; top: 0; left: 50%; width: 2px; height: 100%;
-      margin-left: -1px; pointer-events: none;
+      margin-left: -1px; pointer-events: none; z-index: 3;
     }
     .sun-dot {
-      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
       width: 30px; height: 30px; border-radius: 50%;
       background: var(--sun); color: #121417;
       display: flex; align-items: center; justify-content: center;
@@ -120,13 +127,27 @@
       color: var(--shadow); font-size: 10px; font-weight: 700; white-space: nowrap;
     }
     .center-hub {
-      position: absolute; width: 82px; height: 82px; border-radius: 50%;
+      position: absolute; width: 80px; height: 80px; border-radius: 50%;
       background: var(--card); border: 2px solid var(--border);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       z-index: 5; text-align: center;
     }
     .center-hub .deg { font-size: 18px; font-weight: 700; color: var(--text); }
     .center-hub .lbl { font-size: 10px; color: var(--muted); }
+
+    /* 羅盤圖例 */
+    .dial-legend {
+      display: flex; justify-content: center; gap: 14px;
+      font-size: 11px; color: var(--muted); margin-top: -2px;
+    }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-line {
+      width: 14px; height: 3px; border-radius: 2px; background: var(--sun);
+    }
+    .legend-box {
+      width: 11px; height: 11px; border-radius: 3px;
+      background: rgba(255, 136, 0, 0.35); border: 1px solid rgba(255, 136, 0, 0.8);
+    }
 
     /* 右側 Canvas 仰角儀 */
     .elev-wrap {
@@ -156,13 +177,13 @@
     .presets { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
     .presets .btn { padding: 6px 2px; font-size: 12px; text-align: center; }
 
-    /* 數據資訊格 */
+    /* 數據資訊格（2x2：方位、仰角、日出、日落） */
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .stat-box {
-      background: #16191e; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
+      background: #16191e; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border);
     }
     .stat-box .k { font-size: 11px; color: var(--muted); }
-    .stat-box .v { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .stat-box .v { font-size: 15px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
     .shadow-tip {
       font-size: 12.5px; color: var(--shadow); background: rgba(78, 168, 222, 0.1);
       padding: 9px 10px; border-radius: 10px; line-height: 1.45;
@@ -176,7 +197,7 @@
       <div class="gps-info">
         <div class="gps-title-row">
           <strong id="locTitle">預設位置（台中）</strong>
-          <span class="ver-badge">v4</span>
+          <span class="ver-badge">v5</span>
         </div>
         <span id="locCoords">24.25°N, 120.53°E</span>
       </div>
@@ -197,6 +218,7 @@
       <div class="compass-wrap">
         <div class="phone-pointer"></div>
         <div class="dial" id="dial">
+          <canvas id="dialCanvas" width="460" height="460"></canvas>
           <div class="cardinal n">北 N</div>
           <div class="cardinal e">東 E</div>
           <div class="cardinal s">南 S</div>
@@ -217,6 +239,12 @@
         <canvas id="elevCanvas" width="64" height="392"></canvas>
         <div class="elev-val" id="elevVal">--°</div>
       </div>
+    </div>
+
+    <!-- 羅盤視覺圖例 -->
+    <div class="dial-legend">
+      <div class="legend-item"><span class="legend-line"></span>全天太陽軌跡</div>
+      <div class="legend-item"><span class="legend-box"></span>07:00–10:30 防曬重點</div>
     </div>
 
     <!-- 軌跡模式與時間拉桿 -->
@@ -241,7 +269,7 @@
       </div>
     </div>
 
-    <!-- 太陽與陰影數據 -->
+    <!-- 太陽、日出日落與陰影數據 -->
     <div class="card">
       <div class="stats">
         <div class="stat-box">
@@ -251,6 +279,14 @@
         <div class="stat-box">
           <div class="k">太陽仰角</div>
           <div class="v" id="sunAltVal">--°</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">🌅 日出時間</div>
+          <div class="v" id="sunriseVal">--:--</div>
+        </div>
+        <div class="stat-box">
+          <div class="k">🌇 日落時間</div>
+          <div class="v" id="sunsetVal">--:--</div>
         </div>
       </div>
       <div class="shadow-tip" id="shadowTip">
@@ -279,65 +315,18 @@
     const $ = id => document.getElementById(id);
     const elevCanvas = $('elevCanvas');
     const elevCtx = elevCanvas.getContext('2d');
+    const dialCanvas = $('dialCanvas');
+    const dialCtx = dialCanvas.getContext('2d');
 
-    // 直接用 Canvas 繪製仰角條（徹底避免 iOS Safari CSS 渲染卡死）
-    function drawElevBar() {
-      const w = elevCanvas.width;
-      const h = elevCanvas.height;
-      elevCtx.clearRect(0, 0, w, h);
-
-      // 背景刻度線 (30°, 60°)
-      elevCtx.strokeStyle = '#2d333b';
-      elevCtx.lineWidth = 2;
-      [30, 60].forEach(deg => {
-        const y = h - (deg / 90) * h;
-        elevCtx.beginPath();
-        elevCtx.moveTo(8, y);
-        elevCtx.lineTo(w - 8, y);
-        elevCtx.stroke();
-      });
-
-      // 太陽目標黃色區間（±8° 容許範圍）
-      if (sunAltitude > 0) {
-        const clampedSun = Math.max(0, Math.min(90, sunAltitude));
-        const sunY = h - (clampedSun / 90) * h;
-        const bandH = (16 / 90) * h;
-        elevCtx.fillStyle = 'rgba(255, 183, 3, 0.35)';
-        elevCtx.fillRect(0, sunY - bandH / 2, w, bandH);
-        elevCtx.fillStyle = '#ffb703';
-        elevCtx.fillRect(0, sunY - 2, w, 4);
-      }
-
-      // 手機目前仰角（綠色橫條）
-      if (phonePitch !== null) {
-        const clampedPitch = Math.max(0, Math.min(90, phonePitch));
-        const pitchY = h - (clampedPitch / 90) * h;
-        const barH = 14;
-        const drawY = Math.max(2, Math.min(h - barH - 2, pitchY - barH / 2));
-
-        elevCtx.fillStyle = '#2ecc71';
-        elevCtx.fillRect(4, drawY, w - 8, barH);
-      }
+    function formatMins(totalMins) {
+      if (totalMins === null) return '--:--';
+      const rounded = Math.round(totalMins);
+      const h = Math.floor(rounded / 60) % 24;
+      const m = rounded % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
-    let audioCtx = null;
-    function playBeep(freq = 880, duration = 0.12) {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + duration);
-      } catch (e) {}
-    }
-
+    // 離線計算太陽方位角與仰角
     function calcSunPosition(date, latitude, longitude) {
       const rad = Math.PI / 180;
       const deg = 180 / Math.PI;
@@ -370,6 +359,199 @@
       return { azimuth: az, altitude: alt };
     }
 
+    function getDateAtMinutes(dayOff, mins) {
+      const now = new Date();
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOff, 0, 0, 0, 0);
+      d.setTime(d.getTime() + mins * 60000);
+      return d;
+    }
+
+    // 計算所選日期的精確日出與日落時間（大氣折射標準仰角 -0.833°）
+    function calcSunriseSunset(dayOff, latitude, longitude) {
+      const HORIZON = -0.833;
+      let sunrise = null;
+      let sunset = null;
+      let prevAlt = calcSunPosition(getDateAtMinutes(dayOff, 0), latitude, longitude).altitude;
+
+      for (let m = 5; m <= 1440; m += 5) {
+        const alt = calcSunPosition(getDateAtMinutes(dayOff, m), latitude, longitude).altitude;
+        if (sunrise === null && prevAlt < HORIZON && alt >= HORIZON) {
+          let lo = m - 5, hi = m;
+          for (let i = 0; i < 8; i++) {
+            const mid = (lo + hi) / 2;
+            if (calcSunPosition(getDateAtMinutes(dayOff, mid), latitude, longitude).altitude < HORIZON) lo = mid;
+            else hi = mid;
+          }
+          sunrise = (lo + hi) / 2;
+        }
+        if (sunset === null && prevAlt >= HORIZON && alt < HORIZON) {
+          let lo = m - 5, hi = m;
+          for (let i = 0; i < 8; i++) {
+            const mid = (lo + hi) / 2;
+            if (calcSunPosition(getDateAtMinutes(dayOff, mid), latitude, longitude).altitude >= HORIZON) lo = mid;
+            else hi = mid;
+          }
+          sunset = (lo + hi) / 2;
+        }
+        prevAlt = alt;
+      }
+      return { sunrise, sunset };
+    }
+
+    // 繪製羅盤上的「全天太陽軌跡弧線」與「07:00-10:30 防曬重點扇形」
+    function drawDialOverlay() {
+      const w = dialCanvas.width;
+      const h = dialCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const rOuter = 204; // 地平線 (仰角 0°)
+      const rInner = 92;  // 天頂 (仰角 90°，避開中央圓盤)
+
+      dialCtx.clearRect(0, 0, w, h);
+
+      // 輔助同心圓（仰角 30° 與 60° 參考線）
+      dialCtx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+      dialCtx.lineWidth = 2;
+      [30, 60].forEach(deg => {
+        const r = rOuter - (deg / 90) * (rOuter - rInner);
+        dialCtx.beginPath();
+        dialCtx.arc(cx, cy, r, 0, Math.PI * 2);
+        dialCtx.stroke();
+      });
+
+      // 1. 07:00–10:30 早上防曬重點區間（橘色扇形）
+      const morningPts = [];
+      for (let m = 420; m <= 630; m += 10) {
+        const p = calcSunPosition(getDateAtMinutes(dayOffset, m), lat, lng);
+        if (p.altitude > 0) morningPts.push(p);
+      }
+      if (morningPts.length >= 2) {
+        const startRad = (morningPts[0].azimuth - 90) * Math.PI / 180;
+        const endRad = (morningPts[morningPts.length - 1].azimuth - 90) * Math.PI / 180;
+        let diff = (morningPts[morningPts.length - 1].azimuth - morningPts[0].azimuth + 360) % 360;
+        const anticlockwise = diff > 180;
+
+        dialCtx.beginPath();
+        dialCtx.moveTo(cx, cy);
+        dialCtx.arc(cx, cy, rOuter + 12, startRad, endRad, anticlockwise);
+        dialCtx.closePath();
+        dialCtx.fillStyle = 'rgba(255, 136, 0, 0.16)';
+        dialCtx.fill();
+
+        // 外圍橘色高亮弧線
+        dialCtx.beginPath();
+        dialCtx.arc(cx, cy, rOuter + 10, startRad, endRad, anticlockwise);
+        dialCtx.strokeStyle = 'rgba(255, 136, 0, 0.65)';
+        dialCtx.lineWidth = 5;
+        dialCtx.stroke();
+      }
+
+      // 2. 全天太陽軌跡弧線（日出到日落）
+      const dayPts = [];
+      for (let m = 240; m <= 1200; m += 10) {
+        const p = calcSunPosition(getDateAtMinutes(dayOffset, m), lat, lng);
+        if (p.altitude >= 0) dayPts.push({ ...p, mins: m });
+      }
+
+      function sunToXY(az, alt) {
+        const clampedAlt = Math.max(0, Math.min(90, alt));
+        const r = rOuter - (clampedAlt / 90) * (rOuter - rInner);
+        const rad = (az - 90) * Math.PI / 180;
+        return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+      }
+
+      if (dayPts.length >= 2) {
+        dialCtx.beginPath();
+        dayPts.forEach((p, idx) => {
+          const pt = sunToXY(p.azimuth, p.altitude);
+          if (idx === 0) dialCtx.moveTo(pt.x, pt.y);
+          else dialCtx.lineTo(pt.x, pt.y);
+        });
+        dialCtx.strokeStyle = 'rgba(255, 183, 3, 0.8)';
+        dialCtx.lineWidth = 4.5;
+        dialCtx.lineCap = 'round';
+        dialCtx.lineJoin = 'round';
+        dialCtx.stroke();
+
+        // 標記日出起點與日落終點
+        const risePt = sunToXY(dayPts[0].azimuth, dayPts[0].altitude);
+        const setPt = sunToXY(dayPts[dayPts.length - 1].azimuth, dayPts[dayPts.length - 1].altitude);
+        [risePt, setPt].forEach(pt => {
+          dialCtx.beginPath();
+          dialCtx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+          dialCtx.fillStyle = '#ff8800';
+          dialCtx.fill();
+        });
+      }
+
+      // 3. 目前所選時間在軌跡上的光點
+      if (sunAltitude > 0) {
+        const curPt = sunToXY(sunAzimuth, sunAltitude);
+        dialCtx.beginPath();
+        dialCtx.arc(curPt.x, curPt.y, 8, 0, Math.PI * 2);
+        dialCtx.fillStyle = '#ffb703';
+        dialCtx.fill();
+        dialCtx.lineWidth = 3;
+        dialCtx.strokeStyle = '#121417';
+        dialCtx.stroke();
+      }
+    }
+
+    // 直接用 Canvas 繪製仰角條（徹底避免 iOS Safari CSS 渲染卡死）
+    function drawElevBar() {
+      const w = elevCanvas.width;
+      const h = elevCanvas.height;
+      elevCtx.clearRect(0, 0, w, h);
+
+      elevCtx.strokeStyle = '#2d333b';
+      elevCtx.lineWidth = 2;
+      [30, 60].forEach(deg => {
+        const y = h - (deg / 90) * h;
+        elevCtx.beginPath();
+        elevCtx.moveTo(8, y);
+        elevCtx.lineTo(w - 8, y);
+        elevCtx.stroke();
+      });
+
+      if (sunAltitude > 0) {
+        const clampedSun = Math.max(0, Math.min(90, sunAltitude));
+        const sunY = h - (clampedSun / 90) * h;
+        const bandH = (16 / 90) * h;
+        elevCtx.fillStyle = 'rgba(255, 183, 3, 0.35)';
+        elevCtx.fillRect(0, sunY - bandH / 2, w, bandH);
+        elevCtx.fillStyle = '#ffb703';
+        elevCtx.fillRect(0, sunY - 2, w, 4);
+      }
+
+      if (phonePitch !== null) {
+        const clampedPitch = Math.max(0, Math.min(90, phonePitch));
+        const pitchY = h - (clampedPitch / 90) * h;
+        const barH = 14;
+        const drawY = Math.max(2, Math.min(h - barH - 2, pitchY - barH / 2));
+
+        elevCtx.fillStyle = '#2ecc71';
+        elevCtx.fillRect(4, drawY, w - 8, barH);
+      }
+    }
+
+    let audioCtx = null;
+    function playBeep(freq = 880, duration = 0.12) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
     function dirText(deg) {
       const dirs = ['北', '東北', '東', '東南', '南', '西南', '西', '西北'];
       return dirs[Math.round(deg / 45) % 8];
@@ -377,21 +559,17 @@
 
     function buildTrackPoints() {
       const pts = [];
-      const now = new Date();
       for (let m = 360; m <= 1080; m += 60) {
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, Math.floor(m / 60), 0, 0, 0);
-        const pos = calcSunPosition(d, lat, lng);
+        const pos = calcSunPosition(getDateAtMinutes(dayOffset, m), lat, lng);
         if (pos.altitude > 2) pts.push(m);
       }
       return pts;
     }
 
     function updateSun() {
-      const now = new Date();
-      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset);
+      const target = getDateAtMinutes(dayOffset, selectedMinutes);
       const hrs = Math.floor(selectedMinutes / 60);
       const mins = selectedMinutes % 60;
-      target.setHours(hrs, mins, 0, 0);
 
       $('timeDisplay').textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
       $('timeSlider').value = selectedMinutes;
@@ -406,6 +584,11 @@
       $('sunAzVal').textContent = `${Math.round(sunAzimuth)}° (${dirText(sunAzimuth)})`;
       $('sunAltVal').textContent = `${sunAltitude.toFixed(1)}°`;
 
+      // 更新日出日落時間
+      const sunTimes = calcSunriseSunset(dayOffset, lat, lng);
+      $('sunriseVal').textContent = formatMins(sunTimes.sunrise);
+      $('sunsetVal').textContent = formatMins(sunTimes.sunset);
+
       const shadowAz = (sunAzimuth + 180) % 360;
       if (sunAltitude <= 0) {
         $('shadowTip').textContent = '🌙 此時太陽在地平線以下（天黑無日照）。';
@@ -417,6 +600,7 @@
         $('shadowTip').textContent = `⛺ 太陽接近正上方，陰影集中在天幕正下方微偏「${dirText(shadowAz)}方 (${Math.round(shadowAz)}°)」。`;
       }
 
+      drawDialOverlay();
       drawElevBar();
       updateGuidance();
     }
