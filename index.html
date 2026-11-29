@@ -54,7 +54,7 @@
     .guide-banner {
       text-align: center; padding: 11px 10px; border-radius: 14px;
       background: var(--card); border: 2px solid var(--border);
-      font-size: 16px; font-weight: 700; transition: all 0.15s;
+      font-size: 16px; font-weight: 700;
       line-height: 1.35;
     }
     .guide-banner.locked {
@@ -88,7 +88,7 @@
       position: relative; width: 230px; height: 230px; border-radius: 50%;
       background: radial-gradient(circle, #1e232a 0%, #14171c 70%);
       border: 3px solid var(--border);
-      transition: transform 0.08s linear;
+      will-change: transform;
     }
     .cardinal {
       position: absolute; font-size: 13px; font-weight: 700; color: var(--muted);
@@ -124,7 +124,7 @@
     .center-hub .deg { font-size: 18px; font-weight: 700; color: var(--text); }
     .center-hub .lbl { font-size: 10px; color: var(--muted); }
 
-    /* 右側仰角儀 */
+    /* 右側仰角儀（改用 GPU transform 避免 iOS Safari 卡住） */
     .elev-wrap {
       display: flex; flex-direction: column; align-items: center; gap: 6px;
       width: 58px;
@@ -136,14 +136,14 @@
       overflow: hidden;
     }
     .elev-target {
-      position: absolute; left: 0; right: 0; height: 14px;
+      position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
       background: rgba(255, 183, 3, 0.35); border-top: 2px solid var(--sun); border-bottom: 2px solid var(--sun);
-      transform: translateY(50%); transition: bottom 0.15s ease;
+      will-change: transform;
     }
     .elev-phone {
-      position: absolute; left: 2px; right: 2px; height: 6px; border-radius: 3px;
+      position: absolute; left: 2px; right: 2px; bottom: 0; height: 6px; border-radius: 3px;
       background: var(--ok); box-shadow: 0 0 8px var(--ok);
-      transform: translateY(50%); transition: bottom 0.08s linear;
+      will-change: transform;
     }
     .elev-val { font-size: 13px; font-weight: 700; color: var(--ok); font-variant-numeric: tabular-nums; }
 
@@ -215,9 +215,9 @@
 
       <div class="elev-wrap">
         <div class="elev-label">仰角</div>
-        <div class="elev-bar">
-          <div class="elev-target" id="elevTarget" style="bottom: 20%;"></div>
-          <div class="elev-phone" id="elevPhone" style="bottom: 0%;"></div>
+        <div class="elev-bar" id="elevBar">
+          <div class="elev-target" id="elevTarget"></div>
+          <div class="elev-phone" id="elevPhone"></div>
         </div>
         <div class="elev-val" id="elevVal">--°</div>
       </div>
@@ -266,24 +266,33 @@
   <script>
     let lat = 24.25;
     let lng = 120.53;
-    let dayOffset = 1; // 預設看明天
-    let selectedMinutes = 480; // 08:00
+    let dayOffset = 1;
+    let selectedMinutes = 480;
     let phoneHeading = null;
-    let phonePitch = null; // 手機頂端仰角 (0° 平放 ~ 90° 朝正上方)
+    let phonePitch = null;
     let sunAzimuth = 90;
     let sunAltitude = 20;
 
-    // 軌跡追蹤狀態
     let trackMode = false;
     let trackPoints = [];
     let trackIndex = 0;
     let lockStartTime = null;
     let isAdvancing = false;
-    const HOLD_MS = 550; // 對準保持 0.55 秒自動跳下一個
+    let rafPending = false;
+    const HOLD_MS = 550;
 
     const $ = id => document.getElementById(id);
 
-    // 簡易離線提示音（對準成功時響一聲）
+    // 仰角條內部可動高度（196px - 4px border）
+    const BAR_INNER_H = 192;
+
+    function setElevPosition(el, deg, elHeight) {
+      const clamped = Math.max(0, Math.min(90, deg));
+      const maxMove = BAR_INNER_H - elHeight;
+      const y = -((clamped / 90) * maxMove);
+      el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+    }
+
     let audioCtx = null;
     function playBeep(freq = 880, duration = 0.12) {
       try {
@@ -342,7 +351,7 @@
     function buildTrackPoints() {
       const pts = [];
       const now = new Date();
-      for (let m = 360; m <= 1080; m += 60) { // 06:00 ~ 18:00 每小時一點
+      for (let m = 360; m <= 1080; m += 60) {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, Math.floor(m / 60), 0, 0, 0);
         const pos = calcSunPosition(d, lat, lng);
         if (pos.altitude > 2) pts.push(m);
@@ -367,9 +376,7 @@
       $('sunArm').style.transform = `rotate(${sunAzimuth}deg)`;
       $('sunDot').style.opacity = sunAltitude > 0 ? '1' : '0.35';
 
-      // 更新仰角儀目標黃線 (0°~90°)
-      const clampedSunAlt = Math.max(0, Math.min(90, sunAltitude));
-      $('elevTarget').style.bottom = `${(clampedSunAlt / 90) * 100}%`;
+      setElevPosition($('elevTarget'), sunAltitude, 14);
       $('elevTarget').style.opacity = sunAltitude > 0 ? '1' : '0.2';
 
       $('sunAzVal').textContent = `${Math.round(sunAzimuth)}° (${dirText(sunAzimuth)})`;
@@ -396,12 +403,11 @@
 
       if (phoneHeading === null) return;
 
-      $('dial').style.transform = `rotate(${-phoneHeading}deg)`;
+      $('dial').style.transform = `rotate3d(0, 0, 1, ${(-phoneHeading).toFixed(1)}deg)`;
       $('headingVal').textContent = `${Math.round(phoneHeading)}°`;
 
       if (phonePitch !== null) {
-        const clampedPitch = Math.max(0, Math.min(90, phonePitch));
-        $('elevPhone').style.bottom = `${(clampedPitch / 90) * 100}%`;
+        setElevPosition($('elevPhone'), phonePitch, 6);
         $('elevVal').textContent = `${Math.round(phonePitch)}°`;
       }
 
@@ -443,7 +449,6 @@
                 updateSun();
               }, 450);
             } else {
-              // 全部掃描完成
               playBeep(1320, 0.25);
               main.textContent = '🎉 全天太陽軌跡掃描完成！';
               sub.textContent = '點擊「🎯 軌跡追蹤」可重新掃描';
@@ -469,6 +474,15 @@
       }
     }
 
+    function scheduleRender() {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(() => {
+        rafPending = false;
+        updateGuidance();
+      });
+    }
+
     function handleOrientation(e) {
       let heading = null;
       if (typeof e.webkitCompassHeading === 'number') {
@@ -478,16 +492,14 @@
       }
       if (heading !== null) phoneHeading = heading;
 
-      // beta: 平放=0°, 頂端朝正上方=90°
       if (typeof e.beta === 'number') {
         phonePitch = e.beta;
       }
 
-      if (phoneHeading !== null) updateGuidance();
+      if (phoneHeading !== null) scheduleRender();
     }
 
     $('btnCompass').addEventListener('click', async () => {
-      // 順便解鎖 Web Audio（iOS 需由點擊觸發）
       playBeep(660, 0.05);
       if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
         try {
@@ -510,7 +522,6 @@
       }
     });
 
-    // 軌跡追蹤開關
     $('btnTrack').addEventListener('click', () => {
       if (phoneHeading === null) {
         alert('請先點擊右上角「啟動羅盤」再開始軌跡追蹤喔！');
