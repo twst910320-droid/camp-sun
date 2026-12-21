@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>露營太陽方位偵測器 v6</title>
+  <title>露營太陽方位偵測器 v7</title>
   <link rel="manifest" href="./manifest.json">
   <meta name="theme-color" content="#121417">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -277,7 +277,7 @@
       <div class="gps-info">
         <div class="gps-title-row">
           <strong id="locTitle">預設位置（台中）</strong>
-          <span class="ver-badge">v6</span>
+          <span class="ver-badge">v7</span>
         </div>
         <span id="locCoords">24.25°N, 120.53°E</span>
       </div>
@@ -353,6 +353,13 @@
         <div class="legend-item"><span class="legend-line"></span>全天太陽軌跡</div>
         <div class="legend-item"><span class="legend-box"></span>07:00–10:30 防曬重點</div>
       </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <button class="btn" id="btnCalibrate" style="flex:1;">☀️ 真太陽對準星後校正</button>
+        <button class="btn" id="btnCalMinus">−1°</button>
+        <button class="btn" id="btnCalPlus">+1°</button>
+        <button class="btn" id="btnCalReset">清除</button>
+      </div>
+      <div id="calInfo" style="font-size:12px; color:var(--muted); text-align:center;">AR 校正偏移 0°（未校正）</div>
     </div>
 
     <!-- 時間控制卡片（羅盤與 AR 共用） -->
@@ -410,8 +417,21 @@
     let selectedMinutes = 480;
     let phoneHeading = null;
     let phoneBeta = null; // 原始 beta 角度（平放=0, 垂直=90, 仰望天空=90~180）
-    let smoothHeading = null;
+    let smoothHeading = null; // 未校正的原始羅盤方位
     let smoothArPitch = null;
+    // 羅盤校正偏移：手機抬高看天空時 webkitCompassHeading 會偏十幾度，
+    // 磁偏角在台灣只有約 -4°，補不了。改用真太陽一鍵校正，存本機。
+    let headingOffset = Number(localStorage.getItem('campSunHeadingOffset') || 0) || 0;
+    function correctedHeading() {
+      return smoothHeading === null ? null : (smoothHeading + headingOffset + 360) % 360;
+    }
+    function saveHeadingOffset() {
+      localStorage.setItem('campSunHeadingOffset', String(Math.round(headingOffset * 10) / 10));
+      const el = document.getElementById('calInfo');
+      if (el) el.textContent = headingOffset === 0
+        ? 'AR 校正偏移 0°（未校正）'
+        : `AR 校正偏移 ${headingOffset > 0 ? '+' : ''}${Math.round(headingOffset * 10) / 10}°（已存本機，只套 AR）`;
+    }
 
     let sunAzimuth = 90;
     let sunAltitude = 20;
@@ -684,7 +704,7 @@
       arCtx.clearRect(0, 0, w, h);
 
       // 若尚未啟動羅盤，預設朝向太陽方向方便預覽
-      const camAz = smoothHeading !== null ? smoothHeading : sunAzimuth;
+      const camAz = smoothHeading !== null ? correctedHeading() : sunAzimuth;
       const camAlt = smoothArPitch !== null ? smoothArPitch : Math.max(15, sunAltitude);
 
       const fovX = 62; // 水平視野角度
@@ -693,8 +713,11 @@
       function project(az, alt) {
         const dAz = angleDiff(az, camAz);
         const dAlt = alt - camAlt;
-        const x = (w / 2) + (dAz / (fovX / 2)) * (w / 2);
-        const y = (h / 2) - (dAlt / (fovY / 2)) * (h / 2);
+        // 相機是透視投影，用 tan 換算，不要用角度線性比例（邊緣會壓縮錯位）
+        const tanX = Math.tan(dAz * Math.PI / 180) / Math.tan((fovX / 2) * Math.PI / 180);
+        const tanY = Math.tan(dAlt * Math.PI / 180) / Math.tan((fovY / 2) * Math.PI / 180);
+        const x = (w / 2) + tanX * (w / 2);
+        const y = (h / 2) - tanY * (h / 2);
         return { x, y, dAz, dAlt };
       }
 
@@ -874,7 +897,7 @@
       // 更新左上角即時數值
       if (smoothHeading !== null) {
         const altStr = smoothArPitch !== null ? `${Math.round(smoothArPitch)}°` : '--°';
-        $('arReadout').textContent = `方位 ${Math.round(smoothHeading)}° (${dirText(smoothHeading)}) ｜ 仰角 ${altStr}`;
+        $('arReadout').textContent = `方位 ${Math.round(correctedHeading())}° (${dirText(correctedHeading())}) ｜ 仰角 ${altStr}`;
       }
     }
 
@@ -950,7 +973,7 @@
         drawARView();
         // AR 模式下同樣支援軌跡自動跳點
         if (trackMode && !isAdvancing && smoothHeading !== null && smoothArPitch !== null && sunAltitude > 0) {
-          const azOk = Math.abs(angleDiff(sunAzimuth, smoothHeading)) <= 10;
+          const azOk = Math.abs(angleDiff(sunAzimuth, correctedHeading())) <= 10;
           const altOk = Math.abs(sunAltitude - smoothArPitch) <= 10;
           if (azOk && altOk) checkTrackAdvance();
           else lockStartTime = null;
@@ -971,7 +994,7 @@
       if (phoneHeading === null) return;
 
       $('dial').style.transform = `rotate(${(-phoneHeading).toFixed(1)}deg)`;
-      $('headingVal').textContent = `${Math.round(phoneHeading)}°`;
+      $('headingVal').textContent = `${Math.round(phoneHeading)}°`; // 羅盤模式平拿不套 AR 校正偏移
 
       if (isAdvancing) return;
 
@@ -1093,6 +1116,25 @@
         return true;
       }
     }
+
+    // 一鍵校正：把「現在時間」的真太陽放到準星中央再按。
+    // 注意時間軸要先切到現在（今天＋目前時刻），不要拿別的時刻校正。
+    $('btnCalibrate').addEventListener('click', () => {
+      if (smoothHeading === null) { alert('先啟動羅盤'); return; }
+      const now = new Date();
+      const nowMins = now.getHours() * 60 + now.getMinutes();
+      if (dayOffset !== 0 || Math.abs(selectedMinutes - nowMins) > 10) {
+        alert('先把時間切到「今天」並拉到現在時刻，再把真太陽對準星校正');
+        return;
+      }
+      headingOffset = angleDiff(sunAzimuth, smoothHeading);
+      saveHeadingOffset();
+      playBeep(990, 0.12);
+    });
+    $('btnCalMinus').addEventListener('click', () => { headingOffset -= 1; saveHeadingOffset(); });
+    $('btnCalPlus').addEventListener('click', () => { headingOffset += 1; saveHeadingOffset(); });
+    $('btnCalReset').addEventListener('click', () => { headingOffset = 0; saveHeadingOffset(); });
+    saveHeadingOffset();
 
     $('btnCompass').addEventListener('click', startCompass);
 
