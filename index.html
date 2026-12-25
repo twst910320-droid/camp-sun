@@ -366,11 +366,15 @@
     <div class="card">
       <div class="row">
         <div style="display:flex; gap:6px;">
+          <button class="btn" id="btnNow">🕐 現在</button>
           <button class="btn" id="btnToday">今天</button>
           <button class="btn btn-active" id="btnTomorrow">明天</button>
           <button class="btn btn-track" id="btnTrack">🎯 軌跡追蹤</button>
         </div>
-        <div class="time-display" id="timeDisplay">08:00</div>
+        <div style="text-align:right;">
+          <div class="time-display" id="timeDisplay">08:00</div>
+          <div id="nowClock" style="font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums;">現在 --:--:--</div>
+        </div>
       </div>
 
       <input type="range" id="timeSlider" min="300" max="1140" step="10" value="480">
@@ -1240,6 +1244,28 @@
     }
 
     $('btnGps').addEventListener('click', getGPS);
+
+    // 現在時間：跳到今天＋目前時刻（滑桿範圍 05:00–19:00，超出就夾在邊界）
+    $('btnNow').addEventListener('click', () => {
+      const now = new Date();
+      dayOffset = 0;
+      $('btnToday').classList.add('btn-active');
+      $('btnTomorrow').classList.remove('btn-active');
+      trackMode = false;
+      $('btnTrack').classList.remove('active');
+      $('btnTrack').textContent = '🎯 軌跡追蹤';
+      selectedMinutes = Math.max(300, Math.min(1140, now.getHours() * 60 + now.getMinutes()));
+      updateSun();
+    });
+
+    // 現在時刻時鐘，每秒更新
+    function tickNowClock() {
+      const now = new Date();
+      const p = n => String(n).padStart(2, '0');
+      $('nowClock').textContent = `現在 ${p(now.getHours())}:${p(now.getMinutes())}:${p(now.getSeconds())}`;
+    }
+    tickNowClock();
+    setInterval(tickNowClock, 1000);
 
     $('btnToday').addEventListener('click', () => {
       dayOffset = 0;
